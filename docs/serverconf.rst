@@ -9,6 +9,7 @@ The ``PRIVATE_DOWNLOAD_HANDLER`` setting says who sends the file after Django ha
 ``'private_files.handlers.basic'`` (default)    Django
 ``'private_files.handlers.x_accel_redirect'``   Nginx
 ``'private_files.handlers.x_sendfile'``         Apache with mod_xsendfile, or lighttpd
+``'private_files.handlers.s3_redirect'``        Amazon S3, see :doc:`s3`
 ==============================================  ============================================
 
 The basic handler needs no configuration. It reads the whole file into memory and keeps a Django process busy, so use

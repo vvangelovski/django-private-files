@@ -1,8 +1,10 @@
 import mimetypes
 import os
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlsplit
 
-from django.http import HttpResponse, HttpResponseNotModified
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
+from django.http import HttpResponse, HttpResponseNotModified, HttpResponseRedirect
 from django.utils.http import http_date
 from django.views.static import was_modified_since
 
@@ -61,4 +63,21 @@ def x_sendfile(request, instance, field_name):
     # mod_xsendfile decodes it only since 1.0.
     response["X-Sendfile"] = field_file.path.encode('utf-8').decode('latin-1')
     response['Content-Length'] = statobj.st_size
+    return response
+
+
+def s3_redirect(request, instance, field_name):
+    """Redirect to a short-lived link. For the S3 storage of django-storages."""
+    field_file = getattr(instance, field_name)
+    parameters = {}
+    if field_file.attachment:
+        parameters['ResponseContentDisposition'] = content_disposition_header(True, os.path.basename(field_file.name))
+    url = field_file.storage.url(field_file.name, parameters=parameters,
+                                 expire=getattr(settings, 'PRIVATE_DOWNLOAD_LINK_SECONDS', 60))
+    if not {'X-Amz-Signature', 'Signature'} & set(parse_qs(urlsplit(url).query)):
+        # Such a link either does not work, or works for everyone and forever.
+        raise ImproperlyConfigured('The storage of %s.%s returned a link that is not signed.'
+                                   % (instance._meta.label, field_name))
+    response = HttpResponseRedirect(url)
+    response['Cache-Control'] = 'private, no-store'
     return response
