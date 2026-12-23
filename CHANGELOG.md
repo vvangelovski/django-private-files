@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-23)
 
 The rules for who may open a file are the same as in 1.0.1. Models, migrations and settings need no changes.
 
