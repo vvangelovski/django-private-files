@@ -98,6 +98,11 @@ class XAccelRedirectTests(CommonTests, HandlerTestCase):
         self.assertEqual(response['X-Accel-Redirect'], '/default/report.txt')
         self.assertEqual(response.content, b'')
 
+    def test_header_is_url_encoded(self):
+        self.store_as('default', 'r\u00e9sum\u00e9 100% #1?.txt')
+        self.assertEqual(self.download()['X-Accel-Redirect'],
+                         '/default/r%C3%A9sum%C3%A9%20100%25%20%231%3F.txt')
+
 
 @override_settings(PRIVATE_DOWNLOAD_HANDLER='private_files.handlers.x_sendfile')
 class XSendfileTests(CommonTests, HandlerTestCase):
@@ -106,3 +111,9 @@ class XSendfileTests(CommonTests, HandlerTestCase):
         response = self.download()
         self.assertEqual(response['X-Sendfile'], self.document.default.path)
         self.assertEqual(response.content, b'')
+
+    def test_header_is_sent_as_utf_8(self):
+        self.store_as('default', 'r\u00e9sum\u00e9 \u043e\u0442\u0447\u0435\u0442 100%.txt')
+        # Servers send header values as Latin-1, so this is what goes over the wire.
+        self.assertEqual(self.download()['X-Sendfile'].encode('latin-1'),
+                         self.document.default.path.encode('utf-8'))

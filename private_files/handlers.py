@@ -1,5 +1,6 @@
 import mimetypes
 import os
+from urllib.parse import quote
 
 from django.http import HttpResponse, HttpResponseNotModified
 from django.utils.http import content_disposition_header, http_date
@@ -38,7 +39,8 @@ def x_accel_redirect(request, instance, field_name):
     response['Content-Type'] = mimetype
     if field_file.attachment:
         response['Content-Disposition'] = content_disposition_header(True, basename)
-    response["X-Accel-Redirect"] = "/%s" % str(field_file)
+    # Nginx URL-decodes this header.
+    response["X-Accel-Redirect"] = quote("/%s" % field_file)
     response['Content-Length'] = statobj.st_size
     return response
 
@@ -53,6 +55,8 @@ def x_sendfile(request, instance, field_name):
     response['Content-Type'] = mimetype
     if field_file.attachment:
         response['Content-Disposition'] = content_disposition_header(True, basename)
-    response["X-Sendfile"] = field_file.path
+    # Header values are sent as Latin-1, this makes it the UTF-8 path. It is not URL-encoded, because
+    # mod_xsendfile decodes it only since 1.0.
+    response["X-Sendfile"] = field_file.path.encode('utf-8').decode('latin-1')
     response['Content-Length'] = statobj.st_size
     return response
