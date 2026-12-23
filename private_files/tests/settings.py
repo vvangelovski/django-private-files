@@ -28,3 +28,7 @@ PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 USE_TZ = True
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# The live server of the integration tests needs these.
+STATIC_URL = '/static/'
+MEDIA_URL = '/media/'

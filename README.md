@@ -75,6 +75,17 @@ The tests need only Django:
 python runtests.py
 ```
 
+The integration tests download files through real web servers and from a local S3 emulator. They are made for Debian
+and Ubuntu:
+
+```bash
+sudo apt-get install nginx apache2 libapache2-mod-xsendfile lighttpd caddy
+python runtests.py private_files.tests.integration.servers
+
+pip install "django-storages[s3]" "moto[s3,server]"
+python runtests.py private_files.tests.integration.s3
+```
+
 ## License
 
 BSD, see [LICENSE.txt](LICENSE.txt).
