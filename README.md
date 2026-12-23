@@ -76,10 +76,10 @@ python runtests.py
 ```
 
 The integration tests download files through real web servers and from a local S3 emulator. They are made for Debian
-and Ubuntu:
+and Ubuntu, and need [Caddy](https://caddyserver.com/docs/install) 2.7 or newer:
 
 ```bash
-sudo apt-get install nginx apache2 libapache2-mod-xsendfile lighttpd caddy
+sudo apt-get install nginx apache2 libapache2-mod-xsendfile lighttpd
 python runtests.py private_files.tests.integration.servers
 
 pip install "django-storages[s3]" "moto[s3,server]"

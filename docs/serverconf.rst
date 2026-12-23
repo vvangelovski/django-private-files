@@ -183,6 +183,9 @@ Caddy has no built-in support for the header, but can be told what to do with it
         }
     }
 
+Caddy has to be 2.7 or newer. Older versions do not decode the header, so names with spaces or accents fail. The version
+in Ubuntu 24.04 is too old.
+
 Do not leave out ``copy_response_headers``. Without it, Caddy drops ``Content-Disposition``, and files that should be
 saved open in the browser.
 
