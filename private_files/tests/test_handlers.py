@@ -34,6 +34,20 @@ class CommonTests:
     def test_attachment(self):
         self.assertTrue(self.download()['Content-Disposition'].startswith('attachment; filename='))
 
+    def test_attachment_file_names(self):
+        for name, expected in [
+            ('report.txt', 'filename="report.txt"'),
+            ('annual report.txt', 'filename="annual report.txt"'),
+            ('a;b,c.txt', 'filename="a;b,c.txt"'),
+            ('the "final" one.txt', r'filename="the \"final\" one.txt"'),
+            ('r\u00e9sum\u00e9.txt', "filename*=utf-8''r%C3%A9sum%C3%A9.txt"),
+            ('\u043e\u0442\u0447\u0435\u0442 1.txt',
+             "filename*=utf-8''%D0%BE%D1%82%D1%87%D0%B5%D1%82%201.txt"),
+        ]:
+            with self.subTest(name=name):
+                self.store_as('default', name)
+                self.assertEqual(self.download()['Content-Disposition'], 'attachment; ' + expected)
+
     def test_not_an_attachment(self):
         self.assertFalse(self.download('inline').has_header('Content-Disposition'))
 

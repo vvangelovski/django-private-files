@@ -2,7 +2,7 @@ import mimetypes
 import os
 
 from django.http import HttpResponse, HttpResponseNotModified
-from django.utils.http import http_date
+from django.utils.http import content_disposition_header, http_date
 from django.views.static import was_modified_since
 
 
@@ -21,7 +21,7 @@ def basic(request, instance, field_name):
     response["Last-Modified"] = http_date(statobj.st_mtime)
     response["Content-Length"] = statobj.st_size
     if field_file.attachment:
-        response['Content-Disposition'] = 'attachment; filename=%s' % basename
+        response['Content-Disposition'] = content_disposition_header(True, basename)
     if encoding:
         response["Content-Encoding"] = encoding
     field_file.close()
@@ -37,7 +37,7 @@ def x_accel_redirect(request, instance, field_name):
     response = HttpResponse()
     response['Content-Type'] = mimetype
     if field_file.attachment:
-        response['Content-Disposition'] = 'attachment; filename=%s' % basename
+        response['Content-Disposition'] = content_disposition_header(True, basename)
     response["X-Accel-Redirect"] = "/%s" % str(field_file)
     response['Content-Length'] = statobj.st_size
     return response
@@ -52,7 +52,7 @@ def x_sendfile(request, instance, field_name):
     response = HttpResponse()
     response['Content-Type'] = mimetype
     if field_file.attachment:
-        response['Content-Disposition'] = 'attachment; filename=%s' % basename
+        response['Content-Disposition'] = content_disposition_header(True, basename)
     response["X-Sendfile"] = field_file.path
     response['Content-Length'] = statobj.st_size
     return response
