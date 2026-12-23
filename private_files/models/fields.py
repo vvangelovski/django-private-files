@@ -1,10 +1,7 @@
 import os
 import uuid
-from django.db.models.fields.files import FileField, ImageField, ImageFieldFile, FieldFile
-try:
-    from django.urls import reverse_lazy
-except ImportError:
-    from django.core.urlresolvers import reverse_lazy
+from django.db.models.fields.files import FieldFile, FileField
+from django.urls import reverse_lazy
 
 
 PROTECTION_METHODS = ['basic', 'nginx', 'lighttpd', 'apache']
@@ -28,9 +25,9 @@ class PrivateFieldFile(FieldFile):
 
     url = property(_get_url)
 
-    def _get_contidion(self):
+    def _get_condition(self):
         return self.field.condition
-    condition = property(_get_contidion)
+    condition = property(_get_condition)
 
     def _get_attachment(self):
         return self.field.attachment
@@ -42,7 +39,7 @@ class PrivateFieldFile(FieldFile):
 
 
 def is_user_authenticated(request, instance):
-    return (not request.user.is_anonymous()) and request.user.is_authenticated
+    return (not request.user.is_anonymous) and request.user.is_authenticated
 
 
 class PrivateFileField(FileField):
@@ -50,7 +47,7 @@ class PrivateFileField(FileField):
 
     def __init__(self, verbose_name=None, name=None, upload_to='', storage=None, condition=is_user_authenticated,
                  attachment=True, single_use=False, **kwargs):
-        super(PrivateFileField, self).__init__(verbose_name, name, upload_to, storage, **kwargs)
+        super().__init__(verbose_name, name, upload_to, storage, **kwargs)
         self.condition = condition
         self.attachment = attachment
         self.single_use = single_use

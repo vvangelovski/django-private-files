@@ -1,7 +1,6 @@
 import mimetypes
 import os
 
-import six
 from django.http import HttpResponse, HttpResponseNotModified
 from django.utils.http import http_date
 from django.views.static import was_modified_since
@@ -14,7 +13,7 @@ def basic(request, instance, field_name):
     mimetype = mimetype or 'application/octet-stream'
     statobj = os.stat(field_file.path)
     if not was_modified_since(request.META.get('HTTP_IF_MODIFIED_SINCE'),
-                              statobj.st_mtime, statobj.st_size):
+                              statobj.st_mtime):
         return HttpResponseNotModified(content_type=mimetype)
     basename = os.path.basename(field_file.path)
     field_file.open()
@@ -39,7 +38,7 @@ def x_accel_redirect(request, instance, field_name):
     response['Content-Type'] = mimetype
     if field_file.attachment:
         response['Content-Disposition'] = 'attachment; filename=%s' % basename
-    response["X-Accel-Redirect"] = "/%s" % six.text_type(field_file)
+    response["X-Accel-Redirect"] = "/%s" % str(field_file)
     response['Content-Length'] = statobj.st_size
     return response
 

@@ -1,11 +1,6 @@
-from __future__ import absolute_import, unicode_literals
+from django.apps import AppConfig
 
-try:
-    from django.apps import AppConfig
 
-    class PrivateFilesConfig(AppConfig):
-        name = 'private_files'
-        verbose_name = 'Django Private Files'
-
-except ImportError:  # pragma: no cover
-    pass
+class PrivateFilesConfig(AppConfig):
+    name = 'private_files'
+    verbose_name = 'Django Private Files'

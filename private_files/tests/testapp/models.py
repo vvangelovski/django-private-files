@@ -1,18 +1,16 @@
-from django.contrib.auth import get_user_model
 from django.db import models
+
 from private_files.models.fields import PrivateFileField
 
 
 def is_owner(request, instance):
-    try:
-        # django < 2.0
-        return (not request.user.is_anonymous()) and request.user.is_authenticated and instance.owner.pk == request.user.pk
-    except TypeError:
-        #django >= 2.0
-        return (not request.user.is_anonymous) and request.user.is_authenticated and instance.owner.pk == request.user.pk
+    return request.user.is_authenticated and instance.owner_id == request.user.pk
 
-# Create your models here.
+
 class Document(models.Model):
+    """One field for each way of configuring a PrivateFileField."""
     owner = models.ForeignKey('auth.User', on_delete=models.CASCADE)
-    title = models.CharField(max_length=100, blank=False)
-    attachment = PrivateFileField(upload_to='attachments', condition=is_owner)
+    default = PrivateFileField(upload_to='default')
+    owned = PrivateFileField(upload_to='owned', condition=is_owner)
+    inline = PrivateFileField(upload_to='inline', attachment=False)
+    single_use = PrivateFileField(upload_to='single_use', single_use=True)

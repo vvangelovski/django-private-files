@@ -1,5 +1,5 @@
-from django.conf.urls import url, include
+from django.urls import include, path
 
 urlpatterns = [
-    url(r'^private_files/', include('private_files.urls')),
+    path('private_files/', include('private_files.urls')),
 ]

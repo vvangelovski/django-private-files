@@ -1,0 +1,94 @@
+import os
+
+from django.test import override_settings
+from django.utils.http import http_date
+
+from private_files.tests.base import PrivateFilesTestCase
+
+
+class HandlerTestCase(PrivateFilesTestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.log_in(self.owner)
+
+    def download(self, field_name='default', **extra):
+        response = self.client.get(getattr(self.document, field_name).url, **extra)
+        self.assertEqual(response.status_code, 200)
+        return response
+
+
+class CommonTests:
+    """What every handler has to do."""
+
+    def test_content_type(self):
+        self.assertEqual(self.download()['Content-Type'], 'text/plain')
+
+    def test_unknown_content_type(self):
+        self.store_as('default', 'report.unknown-type')
+        self.assertEqual(self.download()['Content-Type'], 'application/octet-stream')
+
+    def test_content_length(self):
+        self.assertEqual(self.download()['Content-Length'], str(len(self.content)))
+
+    def test_attachment(self):
+        self.assertTrue(self.download()['Content-Disposition'].startswith('attachment; filename='))
+
+    def test_not_an_attachment(self):
+        self.assertFalse(self.download('inline').has_header('Content-Disposition'))
+
+
+class BasicTests(CommonTests, HandlerTestCase):
+    # No PRIVATE_DOWNLOAD_HANDLER setting: this handler is the default.
+
+    def test_content(self):
+        self.assertEqual(self.download().content, self.content)
+
+    def test_content_encoding(self):
+        self.store_as('default', 'report.txt.gz')
+        self.assertEqual(self.download()['Content-Encoding'], 'gzip')
+
+
+class IfModifiedSinceTests(HandlerTestCase):
+    modified = 1500000000
+
+    def setUp(self):
+        super().setUp()
+        os.utime(self.document.default.path, (self.modified, self.modified))
+
+    def get(self, since):
+        return self.client.get(self.document.default.url, HTTP_IF_MODIFIED_SINCE=since)
+
+    def test_last_modified(self):
+        self.assertEqual(self.download()['Last-Modified'], http_date(self.modified))
+
+    def test_not_modified(self):
+        response = self.get(http_date(self.modified))
+        self.assertEqual(response.status_code, 304)
+        self.assertEqual(response.content, b'')
+
+    def test_modified(self):
+        response = self.get(http_date(self.modified - 1))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, self.content)
+
+    def test_invalid_date(self):
+        self.assertEqual(self.get('not a date').status_code, 200)
+
+
+@override_settings(PRIVATE_DOWNLOAD_HANDLER='private_files.handlers.x_accel_redirect')
+class XAccelRedirectTests(CommonTests, HandlerTestCase):
+
+    def test_header(self):
+        response = self.download()
+        self.assertEqual(response['X-Accel-Redirect'], '/default/report.txt')
+        self.assertEqual(response.content, b'')
+
+
+@override_settings(PRIVATE_DOWNLOAD_HANDLER='private_files.handlers.x_sendfile')
+class XSendfileTests(CommonTests, HandlerTestCase):
+
+    def test_header(self):
+        response = self.download()
+        self.assertEqual(response['X-Sendfile'], self.document.default.path)
+        self.assertEqual(response.content, b'')

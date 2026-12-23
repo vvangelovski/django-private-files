@@ -1,7 +1,4 @@
-try:
-    from urllib.parse import unquote
-except ImportError:
-    from urllib import unquote
+from urllib.parse import unquote
 
 from django.conf import settings
 from django.http import Http404
@@ -9,14 +6,9 @@ from django.core.exceptions import PermissionDenied
 from django.apps import apps
 from django.shortcuts import get_object_or_404
 from django.core.cache import cache
+from django.urls import get_callable
 
 from private_files.signals import pre_download
-
-
-try:
-    from django.urls.utils import get_callable
-except ImportError:
-    from django.core.urlresolvers import get_callable
 
 
 def get_file(request, app_label, model_name, field_name, object_id, filename):
