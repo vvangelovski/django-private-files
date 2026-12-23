@@ -6,10 +6,11 @@ The rules for who may open a file are the same as in 1.0.1. Models, migrations a
 
 ### Changed
 
-- Supports Django 4.2, 5.2, 6.0 and 6.1, on Python 3.10 to 3.15. For older versions, stay on 1.0.1.
+- Supports Django 1.11 to 6.1 on Python 3.7 to 3.15. For Python 2.7 or Django 1.10 and older, stay on 1.0.1.
 - `six` is no longer needed.
 - `private_files.__version__` is a string now. `VERSION`, `NAME`, `get_version()` and `get_git_changeset()` are gone.
-- `If-Modified-Since` only compares dates. The old, non-standard `length` part is ignored, as in Django itself.
+- `If-Modified-Since` only compares dates. The old, non-standard `length` part is no longer checked.
+- The documentation is rewritten, with current server examples.
 
 ### Fixed
 
@@ -20,9 +21,11 @@ The rules for who may open a file are the same as in 1.0.1. Models, migrations a
 
 ### Upgrading
 
-In your own `condition` functions, replace `request.user.is_anonymous()` with `request.user.is_anonymous`. Django
-removed the method form in 2.0.
+You can install 2.0.0 while still on Django 1.11 and upgrade Django afterwards.
+
+In your own `condition` functions, replace `request.user.is_anonymous()` with `request.user.is_anonymous`, which works
+from Django 1.10. Django removed the method form in 2.0.
 
 ## 1.0.1 (2018-03-20)
 
-- Last release for Django 1.x and 2.0, and for Python 2.7.
+- Last release for Python 2.7 and for Django 1.10 and older.

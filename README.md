@@ -2,27 +2,78 @@
 
 [![Tests](https://github.com/vvangelovski/django-private-files/actions/workflows/tests.yml/badge.svg)](https://github.com/vvangelovski/django-private-files/actions/workflows/tests.yml)
 
-This application provides utilities for controlling access to static files based on
-conditions you can specify within your Django application.
-It provides a ``PrivateFileField`` model field and appropriate signals for monitoring access to static content.
-The basic goal is that you should be able to specify permissions for each ``PrivateFileField`` instance in
-one method (or callable) and leave the rest to django-private-files.
-Additionally you should be able to switch server (eg. from nginx to lighttpd) without hassle and remove
-this application from your project without changes to your database.
+Decide in Django who may download an uploaded file, and let your web server send it.
+
+You replace `FileField` with `PrivateFileField` and give it a function that says yes or no. The link to the file
+then goes through Django, which checks the rule first. Django can send the file itself, or hand it over to Nginx
+(`X-Accel-Redirect`), or to Apache or lighttpd (`X-Sendfile`).
+
+Works with Django 1.11 to 6.1 on Python 3.7 to 3.15.
+
+## Quick start
+
+```bash
+pip install django-private-files
+```
+
+Add the app and its URLs:
+
+```python
+# settings.py
+INSTALLED_APPS = [
+    # ...
+    'private_files',
+]
+```
+
+```python
+# urls.py
+from django.urls import include, path
+
+urlpatterns = [
+    # ...
+    path('private_files/', include('private_files.urls')),
+]
+```
+
+Use the field:
+
+```python
+from django.db import models
+from private_files import PrivateFileField
 
 
-It supports the following methods for limiting access to files:
-
-* Basic - files are served with Python (not recommended for production if you have another choice)
-* Nginx (X-Accel-Redirect) - you can specify protected locations within your nginx configuration file
-* xsendfile - Apache (with mod_xsendfile), lighttpd and cherokee (not tested yet)
+def is_owner(request, instance):
+    return request.user.is_authenticated and instance.owner_id == request.user.pk
 
 
-The test suite runs with Django 4.2, 5.2, 6.0 and 6.1 on Python 3.10 to 3.15. For older versions, use
-release 1.0.1. The package has been used with Apache and Nginx. Cherokee and lighttpd use the same mechanism
-as Apache mod_xsendfile, so it should work, but it's not been tested or documented.
+class Invoice(models.Model):
+    owner = models.ForeignKey('auth.User', on_delete=models.CASCADE)
+    document = PrivateFileField(upload_to='invoices', condition=is_owner)
+```
 
-The full documentation for the project can be found on [Read the Docs](https://django-private-files.readthedocs.io/).
-Changes are listed in the [changelog](CHANGELOG.md).
+Link to it as usual, with `{{ invoice.document.url }}`. The owner gets the file, everyone else gets a
+"403 Forbidden" page. Without `condition`, every logged-in user may open the file.
 
-To run the tests, install Django and run `python runtests.py`.
+**Important:** this protects the links that Django creates. If your web server also serves the upload folder
+directly, for example under `/media/`, the files are still public there. See
+[Web servers](https://django-private-files.readthedocs.io/en/latest/serverconf.html) for how to block that.
+
+## Documentation
+
+- [Installation](https://django-private-files.readthedocs.io/en/latest/installation.html)
+- [Usage](https://django-private-files.readthedocs.io/en/latest/usage.html): rules, single-use links, counting downloads
+- [Web servers](https://django-private-files.readthedocs.io/en/latest/serverconf.html): Nginx, Apache and lighttpd
+- [Changelog](CHANGELOG.md), with notes on upgrading from 1.0.1
+
+## Development
+
+The tests need only Django:
+
+```bash
+python runtests.py
+```
+
+## License
+
+BSD, see [LICENSE.txt](LICENSE.txt).
