@@ -1,43 +1,49 @@
 Installation
-==============
+============
 
-Install from PyPI with ``easy_install`` or ``pip``:
+Install the package:
 
 .. code-block:: bash
 
     pip install django-private-files
 
-or download the source and do:
-
-.. code-block:: bash
-
-		python setup.py install
-
-or if you want to hack on the code symlink to it in your site-packages:
-
-.. code-block:: bash
-
-		python setup.py develop
-
-In your settings.py ``INSTALLED_APPS`` add ``private_files``.
-
-In your urls.py add the ``private_files`` application urls:
+Add it to ``INSTALLED_APPS``:
 
 .. code-block:: python
 
-		from django.conf.urls.defaults import patterns, include, url
+    INSTALLED_APPS = [
+        # ...
+        'private_files',
+    ]
 
-		# Uncomment the next two lines to enable the admin:
-		from django.contrib import admin
-		admin.autodiscover()
+Include its URLs. Do not give them a namespace, because the field looks up the URL by its plain name:
 
-		urlpatterns = patterns('',
-		    # Examples:
-		    url(r'^private_files/', include('private_files.urls')),
+.. code-block:: python
 
-		    # Uncomment the admin/doc line below to enable admin documentation:
-		    # url(r'^admin/doc/', include('django.contrib.admindocs.urls')),
+    from django.urls import include, path
 
-		    # Uncomment the next line to enable the admin:
-		    url(r'^admin/', include(admin.site.urls)),
-		)
+    urlpatterns = [
+        # ...
+        path('private_files/', include('private_files.urls')),
+    ]
+
+On Django 1.11, write ``url(r'^private_files/', include('private_files.urls'))`` with ``url`` and ``include`` from
+``django.conf.urls``.
+
+The conditions usually look at ``request.user``, so the session and authentication middleware have to be on. They
+are in a new Django project.
+
+The app has no tables of its own. You can go on to :doc:`usage`, and before going live to :doc:`serverconf`.
+
+Changing an existing ``FileField``
+----------------------------------
+
+Replace ``FileField`` with ``PrivateFileField`` and run ``makemigrations``. The database column stays the same and
+the files stay where they are. Links that people saved before still point to the old address, so block that address in
+your web server.
+
+Requirements
+------------
+
+The files have to be on a disk that Django can read, because the handlers need the file's ``path``. Storages without
+one, such as Amazon S3, do not work.

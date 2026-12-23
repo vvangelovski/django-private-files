@@ -1,10 +1,12 @@
 import mimetypes
 import os
+from urllib.parse import quote
 
-import six
 from django.http import HttpResponse, HttpResponseNotModified
 from django.utils.http import http_date
 from django.views.static import was_modified_since
+
+from .compat import content_disposition_header
 
 
 def basic(request, instance, field_name):
@@ -14,18 +16,18 @@ def basic(request, instance, field_name):
     mimetype = mimetype or 'application/octet-stream'
     statobj = os.stat(field_file.path)
     if not was_modified_since(request.META.get('HTTP_IF_MODIFIED_SINCE'),
-                              statobj.st_mtime, statobj.st_size):
+                              statobj.st_mtime):
         return HttpResponseNotModified(content_type=mimetype)
     basename = os.path.basename(field_file.path)
     field_file.open()
-    response = HttpResponse(field_file.file.read(), content_type=mimetype)
+    with field_file as f:
+        response = HttpResponse(f.read(), content_type=mimetype)
     response["Last-Modified"] = http_date(statobj.st_mtime)
     response["Content-Length"] = statobj.st_size
     if field_file.attachment:
-        response['Content-Disposition'] = 'attachment; filename=%s' % basename
+        response['Content-Disposition'] = content_disposition_header(True, basename)
     if encoding:
         response["Content-Encoding"] = encoding
-    field_file.close()
     return response
 
 
@@ -38,8 +40,9 @@ def x_accel_redirect(request, instance, field_name):
     response = HttpResponse()
     response['Content-Type'] = mimetype
     if field_file.attachment:
-        response['Content-Disposition'] = 'attachment; filename=%s' % basename
-    response["X-Accel-Redirect"] = "/%s" % six.text_type(field_file)
+        response['Content-Disposition'] = content_disposition_header(True, basename)
+    # Nginx URL-decodes this header.
+    response["X-Accel-Redirect"] = quote("/%s" % field_file)
     response['Content-Length'] = statobj.st_size
     return response
 
@@ -53,7 +56,9 @@ def x_sendfile(request, instance, field_name):
     response = HttpResponse()
     response['Content-Type'] = mimetype
     if field_file.attachment:
-        response['Content-Disposition'] = 'attachment; filename=%s' % basename
-    response["X-Sendfile"] = field_file.path
+        response['Content-Disposition'] = content_disposition_header(True, basename)
+    # Header values are sent as Latin-1, this makes it the UTF-8 path. It is not URL-encoded, because
+    # mod_xsendfile decodes it only since 1.0.
+    response["X-Sendfile"] = field_file.path.encode('utf-8').decode('latin-1')
     response['Content-Length'] = statobj.st_size
     return response

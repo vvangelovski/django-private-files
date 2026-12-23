@@ -1,6 +1,6 @@
-from django.conf.urls import url
+from .compat import re_path
 from .views import get_file
 
-urlpatterns = (
-    url(r'^(.+)/(.+)/(.+)/(.+)/(.+)$', get_file, name='private_files-file'),
-)
+urlpatterns = [
+    re_path(r'^(.+)/(.+)/(.+)/(.+)/(.+)$', get_file, name='private_files-file'),
+]

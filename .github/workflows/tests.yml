@@ -1,0 +1,73 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Django ${{ matrix.django }}, Python ${{ matrix.python }}
+    # The last image that has Python 3.7.
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest and newest Python of Django versions without support, every Python of the others.
+        include:
+          - { django: "1.11", python: "3.7" }
+          - { django: "2.0", python: "3.7" }
+          - { django: "2.1", python: "3.7" }
+          - { django: "2.2", python: "3.7" }
+          - { django: "2.2", python: "3.9" }
+          - { django: "3.0", python: "3.7" }
+          - { django: "3.0", python: "3.9" }
+          - { django: "3.1", python: "3.7" }
+          - { django: "3.1", python: "3.9" }
+          - { django: "3.2", python: "3.7" }
+          - { django: "3.2", python: "3.10" }
+          - { django: "4.0", python: "3.8" }
+          - { django: "4.0", python: "3.10" }
+          - { django: "4.1", python: "3.8" }
+          - { django: "4.1", python: "3.11" }
+          - { django: "4.2", python: "3.8" }
+          - { django: "4.2", python: "3.12" }
+          - { django: "5.0", python: "3.10" }
+          - { django: "5.0", python: "3.12" }
+          - { django: "5.1", python: "3.10" }
+          - { django: "5.1", python: "3.13" }
+          - { django: "5.2", python: "3.10" }
+          - { django: "5.2", python: "3.11" }
+          - { django: "5.2", python: "3.12" }
+          - { django: "5.2", python: "3.13" }
+          - { django: "5.2", python: "3.14" }
+          - { django: "6.0", python: "3.12" }
+          - { django: "6.0", python: "3.13" }
+          - { django: "6.0", python: "3.14" }
+          - { django: "6.1", python: "3.12" }
+          - { django: "6.1", python: "3.13" }
+          - { django: "6.1", python: "3.14" }
+          - { django: "6.1", python: "3.15" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install "Django~=${{ matrix.django }}.0"
+      - run: python -Wa runtests.py
+
+  package:
+    name: Package and documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install build twine -r docs/requirements.txt .
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - run: sphinx-build -W -b html docs docs/_build/html
