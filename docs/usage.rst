@@ -85,6 +85,8 @@ The ``pre_download`` signal is sent when a request is allowed, right before the 
 It is also sent when the browser asks whether its copy is still current and gets "304 Not Modified". It does not tell
 you whether the download was completed.
 
+.. _own-handler:
+
 Writing your own handler
 ------------------------
 
@@ -106,4 +108,5 @@ condition said yes:
         response['Cache-Control'] = 'no-store'
         return response
 
-The handlers that come with the package are described in :doc:`serverconf`.
+The handlers that come with the package are described in :doc:`serverconf` and
+:doc:`clouds`.

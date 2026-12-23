@@ -16,6 +16,7 @@ class HandlerTestCase(PrivateFilesTestCase):
 
     def download(self, field_name='default', **extra):
         response = self.client.get(getattr(self.document, field_name).url, **extra)
+        self.addCleanup(response.close)
         self.assertEqual(response.status_code, 200)
         return response
 

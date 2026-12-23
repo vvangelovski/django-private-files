@@ -6,8 +6,9 @@ The rules for who may open a file are the same as in 1.0.1. Models, migrations a
 
 ### Added
 
-- The `private_files.handlers.s3_redirect` handler, for files in Amazon S3 or compatible services through
-  django-storages. It is only used if you choose it.
+- Handlers for files in a cloud, through django-storages: `s3_redirect` for Amazon S3 and compatible services,
+  `gcs_redirect` for Google Cloud Storage and `azure_redirect` for Azure. They are only used if you choose them.
+- The `stream` handler, which sends files from any storage without reading them into memory at once.
 - Tested configurations for Nginx, Apache, lighttpd and Caddy.
 
 ### Changed
