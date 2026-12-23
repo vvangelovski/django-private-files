@@ -6,7 +6,8 @@ Decide in Django who may download an uploaded file, and let your web server send
 
 You replace `FileField` with `PrivateFileField` and give it a function that says yes or no. The link to the file
 then goes through Django, which checks the rule first. Django can send the file itself, or leave that to Nginx
-or Caddy (`X-Accel-Redirect`), Apache or lighttpd (`X-Sendfile`), or Amazon S3.
+or Caddy (`X-Accel-Redirect`), Apache or lighttpd (`X-Sendfile`), or a cloud storage: Amazon S3,
+Google Cloud Storage or Azure.
 
 Works with Django 1.11 to 6.1 on Python 3.7 to 3.15.
 
@@ -63,7 +64,7 @@ directly, for example under `/media/`, the files are still public there. See
 
 - [Installation](https://django-private-files.readthedocs.io/en/latest/installation.html)
 - [Usage](https://django-private-files.readthedocs.io/en/latest/usage.html): rules, single-use links, counting downloads
-- [Amazon S3](https://django-private-files.readthedocs.io/en/latest/s3.html)
+- [Cloud storage](https://django-private-files.readthedocs.io/en/latest/clouds.html): Amazon S3, Google, Azure and others
 - [Web servers](https://django-private-files.readthedocs.io/en/latest/serverconf.html): Nginx, Apache, lighttpd and Caddy
 - [Changelog](CHANGELOG.md), with notes on upgrading from 1.0.1
 
@@ -75,15 +76,21 @@ The tests need only Django:
 python runtests.py
 ```
 
-The integration tests download files through real web servers and from a local S3 emulator. They are made for Debian
+The integration tests download files through real web servers and from local servers that behave like
+cloud storages. They are made for Debian
 and Ubuntu, and need [Caddy](https://caddyserver.com/docs/install) 2.7 or newer:
 
 ```bash
 sudo apt-get install nginx apache2 libapache2-mod-xsendfile lighttpd
 python runtests.py private_files.tests.integration.servers
 
-pip install "django-storages[s3]" "moto[s3,server]"
-python runtests.py private_files.tests.integration.s3
+pip install "django-storages[s3,google,azure]" "moto[s3,server]"
+docker run -d -p 7070:7070 -v s3-files:/data -e ROOT_ACCESS_KEY=testkey -e ROOT_SECRET_KEY=testsecret \
+    versity/versitygw:v1.12.0 posix /data
+docker run -d -p 10000:10000 mcr.microsoft.com/azure-storage/azurite \
+    azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
+docker run -d -p 4443:4443 fsouza/fake-gcs-server:1.56.1 -scheme http -public-host 127.0.0.1:4443
+python runtests.py private_files.tests.integration.clouds
 ```
 
 ## License
