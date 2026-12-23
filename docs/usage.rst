@@ -25,12 +25,11 @@ need to pass your own callable to the ``condition`` parameter::
 		from private_files import PrivateFileField
 
 		def is_owner(request, instance):
-		    return (not request.user.is_anonymous()) and request.user.is_authenticated and
-				   instance.owner.pk == request.user.pk
+		    return request.user.is_authenticated and instance.owner_id == request.user.pk
 
 		class FileSubmission(models.Model):
 		    description = models.CharField("description", max_length = 200)
-			owner = models.ForeignKey(User)
+		    owner = models.ForeignKey(User, on_delete = models.CASCADE)
 		    uploaded_file = PrivateFileField("file", upload_to = 'uploads', condition = is_owner)
 
 This would check if the user requesting the file is the same user referenced in the ``owner`` field and

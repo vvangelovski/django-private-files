@@ -1,23 +1,17 @@
 Installation
 ==============
 
-Install from PyPI with ``easy_install`` or ``pip``:
+Install from PyPI with ``pip``:
 
 .. code-block:: bash
 
     pip install django-private-files
 
-or download the source and do:
+or, if you want to hack on the code, install a checkout in editable mode:
 
 .. code-block:: bash
 
-		python setup.py install
-
-or if you want to hack on the code symlink to it in your site-packages:
-
-.. code-block:: bash
-
-		python setup.py develop
+    pip install -e .
 
 In your settings.py ``INSTALLED_APPS`` add ``private_files``.
 
@@ -25,19 +19,10 @@ In your urls.py add the ``private_files`` application urls:
 
 .. code-block:: python
 
-		from django.conf.urls.defaults import patterns, include, url
+    from django.contrib import admin
+    from django.urls import include, path
 
-		# Uncomment the next two lines to enable the admin:
-		from django.contrib import admin
-		admin.autodiscover()
-
-		urlpatterns = patterns('',
-		    # Examples:
-		    url(r'^private_files/', include('private_files.urls')),
-
-		    # Uncomment the admin/doc line below to enable admin documentation:
-		    # url(r'^admin/doc/', include('django.contrib.admindocs.urls')),
-
-		    # Uncomment the next line to enable the admin:
-		    url(r'^admin/', include(admin.site.urls)),
-		)
+    urlpatterns = [
+        path('private_files/', include('private_files.urls')),
+        path('admin/', admin.site.urls),
+    ]
