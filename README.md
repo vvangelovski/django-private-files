@@ -6,7 +6,7 @@ Decide in Django who may download an uploaded file, and let your web server send
 
 You replace `FileField` with `PrivateFileField` and give it a function that says yes or no. The link to the file
 then goes through Django, which checks the rule first. Django can send the file itself, or leave that to Nginx
-(`X-Accel-Redirect`), Apache or lighttpd (`X-Sendfile`), or Amazon S3.
+or Caddy (`X-Accel-Redirect`), Apache or lighttpd (`X-Sendfile`), or Amazon S3.
 
 Works with Django 1.11 to 6.1 on Python 3.7 to 3.15.
 
@@ -64,7 +64,7 @@ directly, for example under `/media/`, the files are still public there. See
 - [Installation](https://django-private-files.readthedocs.io/en/latest/installation.html)
 - [Usage](https://django-private-files.readthedocs.io/en/latest/usage.html): rules, single-use links, counting downloads
 - [Amazon S3](https://django-private-files.readthedocs.io/en/latest/s3.html)
-- [Web servers](https://django-private-files.readthedocs.io/en/latest/serverconf.html): Nginx, Apache and lighttpd
+- [Web servers](https://django-private-files.readthedocs.io/en/latest/serverconf.html): Nginx, Apache, lighttpd and Caddy
 - [Changelog](CHANGELOG.md), with notes on upgrading from 1.0.1
 
 ## Development

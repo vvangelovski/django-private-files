@@ -8,6 +8,7 @@ The rules for who may open a file are the same as in 1.0.1. Models, migrations a
 
 - The `private_files.handlers.s3_redirect` handler, for files in Amazon S3 or compatible services through
   django-storages. It is only used if you choose it.
+- Tested configurations for Nginx, Apache, lighttpd and Caddy.
 
 ### Changed
 

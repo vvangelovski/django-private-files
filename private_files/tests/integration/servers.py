@@ -128,6 +128,17 @@ class ServerTests:
                     self.assertStatus(response, 403, 404)
                     self.assertNotEqual(response.content, CONTENT)
 
+    def test_disguised_direct_addresses_are_blocked(self):
+        self.create('report.txt')
+        for path in ['//default/report.txt', '/%64efault/report.txt', '/./default/report.txt', '/DEFAULT/report.txt',
+                     '/public/../default/report.txt', '/public/%2e%2e/default/report.txt', '/default//report.txt',
+                     '/public/..%2fdefault/report.txt', '/default%2freport.txt', '/default/./report.txt']:
+            for prefix in ('/media', '/media/', '//media', ''):
+                with self.subTest(path=prefix + path):
+                    response = self.get(prefix + path, logged_in=True)
+                    self.assertStatus(response, 301, 302, 307, 308, 400, 403, 404)
+                    self.assertNotEqual(response.content, CONTENT)
+
     def test_public_files_are_served(self):
         self.create('report.txt')
         response = self.get('/media/public/report.txt')

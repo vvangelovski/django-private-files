@@ -7,7 +7,7 @@ The ``PRIVATE_DOWNLOAD_HANDLER`` setting says who sends the file after Django ha
 ``PRIVATE_DOWNLOAD_HANDLER``                    Sent by
 ==============================================  ============================================
 ``'private_files.handlers.basic'`` (default)    Django
-``'private_files.handlers.x_accel_redirect'``   Nginx
+``'private_files.handlers.x_accel_redirect'``   Nginx or Caddy
 ``'private_files.handlers.x_sendfile'``         Apache with mod_xsendfile, or lighttpd
 ``'private_files.handlers.s3_redirect'``        Amazon S3, see :doc:`s3`
 ==============================================  ============================================
@@ -110,8 +110,98 @@ the ``X-Sendfile`` header. ``XSendFilePath`` allows the module to send files fro
 lighttpd
 --------
 
-lighttpd understands the same header, so use the ``x_sendfile`` handler. Turn on ``x-sendfile`` and set
-``x-sendfile-docroot`` for your backend, and deny access to the private folder. This has not been tested.
+.. code-block:: python
+
+    PRIVATE_DOWNLOAD_HANDLER = 'private_files.handlers.x_sendfile'
+
+lighttpd understands the same header as Apache. Turn on ``x-sendfile`` for the backend. ``x-sendfile-docroot`` limits it
+to the private folder:
+
+.. code-block:: text
+
+    server.modules = ("mod_access", "mod_alias", "mod_proxy")
+    server.document-root = "/srv/example/empty"
+    server.port = 80
+
+    # Public files.
+    alias.url = ("/media/" => "/srv/example/media/")
+
+    # Private files are not available here.
+    $HTTP["url"] =~ "^/media/reports/" {
+        url.access-deny = ("")
+    }
+
+    $HTTP["url"] !~ "^/media/" {
+        proxy.server = ("" => ((
+            "host" => "127.0.0.1",
+            "port" => 8000,
+            "x-sendfile" => "enable",
+            "x-sendfile-docroot" => ("/srv/example/media/reports/")
+        )))
+    }
+
+lighttpd decodes the header, so a file whose name contains a percent sign and two hexadecimal digits, such as
+``a%20b.pdf``, is not found. Django removes percent signs from the names of uploaded files.
+
+Caddy
+-----
+
+.. code-block:: python
+
+    PRIVATE_DOWNLOAD_HANDLER = 'private_files.handlers.x_accel_redirect'
+
+Caddy has no built-in support for the header, but can be told what to do with it:
+
+.. code-block:: text
+
+    example.com {
+        # Private files are not available here.
+        handle /media/reports/* {
+            respond 403
+        }
+
+        # Public files.
+        handle_path /media/* {
+            root * /srv/example/media
+            file_server
+        }
+
+        handle {
+            reverse_proxy 127.0.0.1:8000 {
+                # Private files, only after Django allowed it.
+                @accel header X-Accel-Redirect *
+                handle_response @accel {
+                    copy_response_headers {
+                        exclude X-Accel-Redirect Content-Length
+                    }
+                    root * /srv/example/media
+                    rewrite * {rp.header.X-Accel-Redirect}
+                    method * GET
+                    file_server
+                }
+            }
+        }
+    }
+
+Do not leave out ``copy_response_headers``. Without it, Caddy drops ``Content-Disposition``, and files that should be
+saved open in the browser.
+
+Other servers
+-------------
+
+The examples for Nginx, Apache, lighttpd and Caddy are tested with every change to this package. For Apache, the test
+runs Django behind ``mod_proxy`` instead of ``mod_wsgi``.
+
+Servers that are based on Nginx, such as OpenResty and Angie, should work with the Nginx example, but are not tested.
+
+These have a similar feature, but are not supported:
+
+- **H2O** (``X-Reproxy-URL``) drops the ``Content-Disposition`` header, so files that should be saved open in the
+  browser. That is unsafe for files that users upload.
+- **LiteSpeed** (``X-LiteSpeed-Location``) ignores the header when Django runs behind its HTTP proxy, and we found no
+  dependable way to block direct requests for the private files.
+
+With these, use the basic handler, and keep the private folder where the web server cannot reach it.
 
 Checking your setup
 -------------------
