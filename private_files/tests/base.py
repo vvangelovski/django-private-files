@@ -24,7 +24,7 @@ class PrivateFilesTestCase(TestCase):
         self.owner = User.objects.create_user('owner', password='password')
         self.other = User.objects.create_user('other', password='password')
         self.document = Document(owner=self.owner)
-        for field_name in ('default', 'owned', 'inline', 'single_use'):
+        for field_name in ('default', 'owned', 'inline', 'single_use', 'remote', 'remote_inline'):
             getattr(self.document, field_name).save('report.txt', ContentFile(self.content), save=False)
         self.document.save()
 
