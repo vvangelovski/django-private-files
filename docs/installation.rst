@@ -45,5 +45,4 @@ your web server.
 Requirements
 ------------
 
-The files have to be on a disk that Django can read, because the handlers need the file's ``path``. Storages without
-one, such as Amazon S3, do not work.
+The files have to be on a disk that Django can read, or in Amazon S3 or a compatible service, see :doc:`s3`.
