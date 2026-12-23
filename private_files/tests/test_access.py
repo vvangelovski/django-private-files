@@ -1,6 +1,7 @@
 import re
 import time
 
+from django.apps import apps
 from django.test import override_settings
 from django.utils.http import http_date
 
@@ -122,6 +123,9 @@ class SignalTests(PrivateFilesTestCase):
 
 
 class FieldTests(PrivateFilesTestCase):
+
+    def test_app_config_is_used(self):
+        self.assertEqual(apps.get_app_config('private_files').verbose_name, 'Django Private Files')
 
     def test_migrations_keep_the_same_field_definition(self):
         field = Document._meta.get_field('owned')

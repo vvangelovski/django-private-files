@@ -3,8 +3,10 @@ import os
 from urllib.parse import quote
 
 from django.http import HttpResponse, HttpResponseNotModified
-from django.utils.http import content_disposition_header, http_date
+from django.utils.http import http_date
 from django.views.static import was_modified_since
+
+from .compat import content_disposition_header
 
 
 def basic(request, instance, field_name):
@@ -17,7 +19,8 @@ def basic(request, instance, field_name):
                               statobj.st_mtime):
         return HttpResponseNotModified(content_type=mimetype)
     basename = os.path.basename(field_file.path)
-    with field_file.open() as f:
+    field_file.open()
+    with field_file as f:
         response = HttpResponse(f.read(), content_type=mimetype)
     response["Last-Modified"] = http_date(statobj.st_mtime)
     response["Content-Length"] = statobj.st_size

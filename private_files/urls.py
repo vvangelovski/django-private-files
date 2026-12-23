@@ -1,5 +1,4 @@
-from django.urls import re_path
-
+from .compat import re_path
 from .views import get_file
 
 urlpatterns = [
