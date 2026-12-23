@@ -17,15 +17,14 @@ def basic(request, instance, field_name):
                               statobj.st_mtime):
         return HttpResponseNotModified(content_type=mimetype)
     basename = os.path.basename(field_file.path)
-    field_file.open()
-    response = HttpResponse(field_file.file.read(), content_type=mimetype)
+    with field_file.open() as f:
+        response = HttpResponse(f.read(), content_type=mimetype)
     response["Last-Modified"] = http_date(statobj.st_mtime)
     response["Content-Length"] = statobj.st_size
     if field_file.attachment:
         response['Content-Disposition'] = content_disposition_header(True, basename)
     if encoding:
         response["Content-Encoding"] = encoding
-    field_file.close()
     return response
 
 

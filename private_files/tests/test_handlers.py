@@ -1,5 +1,7 @@
 import os
+from unittest import mock
 
+from django.core.files.base import File
 from django.test import override_settings
 from django.utils.http import http_date
 
@@ -61,6 +63,32 @@ class BasicTests(CommonTests, HandlerTestCase):
     def test_content_encoding(self):
         self.store_as('default', 'report.txt.gz')
         self.assertEqual(self.download()['Content-Encoding'], 'gzip')
+
+    def test_file_is_closed(self):
+        opened = self.record_opened_files()
+        self.download()
+        self.assertEqual([f.closed for f in opened], [True])
+
+    def test_file_is_closed_when_reading_fails(self):
+        opened = self.record_opened_files()
+        with mock.patch.object(File, 'read', side_effect=OSError, create=True):
+            with self.assertRaises(OSError):
+                self.client.get(self.document.default.url)
+        self.assertEqual([f.closed for f in opened], [True])
+
+    def record_opened_files(self):
+        opened = []
+        storage = self.document.default.storage
+        real_open = storage.open
+
+        def recording_open(*args, **kwargs):
+            opened.append(real_open(*args, **kwargs))
+            return opened[-1]
+
+        patcher = mock.patch.object(storage, 'open', recording_open)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return opened
 
 
 class IfModifiedSinceTests(HandlerTestCase):
