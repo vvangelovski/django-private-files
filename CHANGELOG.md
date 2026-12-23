@@ -4,6 +4,12 @@
 
 The rules for who may open a file are the same as in 1.0.1. Models, migrations and settings need no changes.
 
+### Added
+
+- The `private_files.handlers.s3_redirect` handler, for files in Amazon S3 or compatible services through
+  django-storages. It is only used if you choose it.
+- Tested configurations for Nginx, Apache, lighttpd and Caddy.
+
 ### Changed
 
 - Supports Django 1.11 to 6.1 on Python 3.7 to 3.15. For Python 2.7 or Django 1.10 and older, stay on 1.0.1.
